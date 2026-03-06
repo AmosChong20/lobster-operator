@@ -1,0 +1,133 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: lobsters.openclaw.ai
+spec:
+  group: openclaw.ai
+  names:
+    kind: Lobster
+    listKind: LobsterList
+    plural: lobsters
+    singular: lobster
+    shortNames:
+      - lb
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Ready
+          type: boolean
+          jsonPath: ".status.ready"
+        - name: Gateway URL
+          type: string
+          jsonPath: ".status.gatewayUrl"
+        - name: Age
+          type: date
+          jsonPath: ".metadata.creationTimestamp"
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              required:
+                - secretName
+              properties:
+                image:
+                  type: string
+                  description: Container image for OpenClaw
+                  default: "ghcr.io/openclaw/openclaw:latest"
+                imagePullPolicy:
+                  type: string
+                  enum: ["Always", "Never", "IfNotPresent"]
+                  description: Image pull policy
+                gatewayPort:
+                  type: integer
+                  format: int32
+                  default: 18789
+                  description: Gateway port
+                bridgePort:
+                  type: integer
+                  format: int32
+                  default: 18790
+                  description: Bridge port
+                resources:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                  description: Pod resource requirements
+                secretName:
+                  type: string
+                  description: Name of Secret containing env vars (API keys, tokens)
+                storage:
+                  type: object
+                  properties:
+                    size:
+                      type: string
+                      default: "1Gi"
+                      description: PVC size
+                    storageClassName:
+                      type: string
+                      description: Storage class name
+                ingress:
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: false
+                      description: Create an Ingress resource
+                    host:
+                      type: string
+                      description: Ingress hostname
+                    tls:
+                      type: boolean
+                      default: false
+                      description: Enable TLS
+                    tlsSecretName:
+                      type: string
+                      description: TLS certificate secret name
+                    ingressClassName:
+                      type: string
+                      description: Ingress class name
+                paused:
+                  type: boolean
+                  default: false
+                  description: Pause the lobster (scales deployment to 0, preserves data)
+                auth:
+                  type: string
+                  enum: ["none", "token", "password", "trusted-proxy"]
+                  description: Gateway authentication mode
+                nodeSelector:
+                  type: object
+                  additionalProperties:
+                    type: string
+                  description: Node selector
+                tolerations:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                      operator:
+                        type: string
+                      value:
+                        type: string
+                      effect:
+                        type: string
+                      tolerationSeconds:
+                        type: integer
+                        format: int64
+                  description: Pod tolerations
+            status:
+              type: object
+              properties:
+                ready:
+                  type: boolean
+                gatewayUrl:
+                  type: string
+                message:
+                  type: string

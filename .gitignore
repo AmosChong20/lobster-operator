@@ -1,0 +1,4 @@
+bin/
+
+# Local secret overrides with real keys
+manifests/samples/*-secret.local.yaml

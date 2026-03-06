@@ -1,0 +1,9 @@
+apiVersion: openclaw.ai/v1alpha1
+kind: Lobster
+metadata:
+  name: bob-lobster
+spec:
+  secretName: bob-lobster-env
+  storage:
+    size: 2Gi
+  # skillsConfigMapName: bob-lobster-skills

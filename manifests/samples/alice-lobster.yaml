@@ -1,0 +1,15 @@
+apiVersion: openclaw.ai/v1alpha1
+kind: Lobster
+metadata:
+  name: alice-lobster
+spec:
+  secretName: alice-lobster-env
+  storage:
+    size: 2Gi
+  # auth: token
+  # ingress:
+  #   enabled: true
+  #   host: assistant.example.com
+  #   ingressClassName: nginx
+  #   tls: true
+  #   tlsSecretName: assistant-tls
