@@ -1,8 +1,12 @@
 package controller
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
+	"sort"
 	"strconv"
+	"strings"
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
@@ -13,6 +17,17 @@ import (
 
 	openclawv1 "github.com/openclaw/lobster-operator/api/v1alpha1"
 )
+
+func skillsHash(skills []string) string {
+	if len(skills) == 0 {
+		return ""
+	}
+	sorted := make([]string, len(skills))
+	copy(sorted, skills)
+	sort.Strings(sorted)
+	h := sha256.Sum256([]byte(strings.Join(sorted, ",")))
+	return fmt.Sprintf("%x", h[:])[:12]
+}
 
 func labels(o *openclawv1.Lobster) map[string]string {
 	return map[string]string{
@@ -69,7 +84,7 @@ func buildAllowedOrigins(o *openclawv1.Lobster) string {
 	return result
 }
 
-func buildDeployment(o *openclawv1.Lobster) *appsv1.Deployment {
+func buildDeployment(o *openclawv1.Lobster, skills []string, hubURL string) *appsv1.Deployment {
 	replicas := int32(1)
 	if o.Spec.Paused {
 		replicas = 0
@@ -91,6 +106,11 @@ func buildDeployment(o *openclawv1.Lobster) *appsv1.Deployment {
 		}
 	}
 
+	podAnnotations := map[string]string{}
+	if h := skillsHash(skills); h != "" {
+		podAnnotations["openclaw.ai/skills-hash"] = h
+	}
+
 	return &appsv1.Deployment{
 		TypeMeta: metav1.TypeMeta{
 			APIVersion: "apps/v1",
@@ -108,7 +128,8 @@ func buildDeployment(o *openclawv1.Lobster) *appsv1.Deployment {
 			},
 			Template: corev1.PodTemplateSpec{
 				ObjectMeta: metav1.ObjectMeta{
-					Labels: labels(o),
+					Labels:      labels(o),
+					Annotations: podAnnotations,
 				},
 				Spec: corev1.PodSpec{
 					SecurityContext: &corev1.PodSecurityContext{
@@ -117,7 +138,7 @@ func buildDeployment(o *openclawv1.Lobster) *appsv1.Deployment {
 						FSGroup:    &fsGroup,
 					},
 					InitContainers: []corev1.Container{
-						buildInitContainer(o),
+						buildInitContainer(o, skills, hubURL),
 					},
 					Containers: []corev1.Container{
 						{
@@ -160,7 +181,16 @@ func buildDeployment(o *openclawv1.Lobster) *appsv1.Deployment {
 							},
 						},
 					},
-					Volumes: buildVolumes(o),
+					Volumes: []corev1.Volume{
+						{
+							Name: "data",
+							VolumeSource: corev1.VolumeSource{
+								PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
+									ClaimName: o.Name,
+								},
+							},
+						},
+					},
 					NodeSelector: o.Spec.NodeSelector,
 					Tolerations:  o.Spec.Tolerations,
 				},
@@ -169,11 +199,31 @@ func buildDeployment(o *openclawv1.Lobster) *appsv1.Deployment {
 	}
 }
 
-func buildInitContainer(o *openclawv1.Lobster) corev1.Container {
+func buildInitContainer(o *openclawv1.Lobster, skills []string, hubURL string) corev1.Container {
 	script := fmt.Sprintf(
 		`node openclaw.mjs config set gateway.controlUi.allowedOrigins '%s'`,
 		buildAllowedOrigins(o),
 	)
+
+	var env []corev1.EnvVar
+
+	if len(skills) > 0 {
+		skillListJSON, _ := json.Marshal(skills)
+
+		env = []corev1.EnvVar{
+			{Name: "SKILL_HUB_URL", Value: hubURL},
+			{Name: "SKILL_LIST", Value: string(skillListJSON)},
+		}
+
+		script += `
+rm -rf /home/node/.openclaw/skills
+mkdir -p /home/node/.openclaw/skills
+curl -sf -X POST "$SKILL_HUB_URL/api/v1/skills/_bulk/archive" \
+  -H "Content-Type: application/json" \
+  -d "{\"skills\": $SKILL_LIST}" \
+  | tar xz -C /home/node/.openclaw/skills
+`
+	}
 
 	return corev1.Container{
 		Name:            "init-config",
@@ -181,21 +231,9 @@ func buildInitContainer(o *openclawv1.Lobster) corev1.Container {
 		ImagePullPolicy: o.Spec.ImagePullPolicy,
 		Command:         []string{"sh", "-c"},
 		Args:            []string{script},
+		Env:             env,
 		VolumeMounts: []corev1.VolumeMount{
 			{Name: "data", MountPath: "/home/node/.openclaw"},
-		},
-	}
-}
-
-func buildVolumes(o *openclawv1.Lobster) []corev1.Volume {
-	return []corev1.Volume{
-		{
-			Name: "data",
-			VolumeSource: corev1.VolumeSource{
-				PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
-					ClaimName: o.Name,
-				},
-			},
 		},
 	}
 }

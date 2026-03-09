@@ -40,8 +40,9 @@ func main() {
 	}
 
 	reconciler := &controller.LobsterReconciler{
-		Client: mgr.GetClient(),
-		Scheme: mgr.GetScheme(),
+		Client:      mgr.GetClient(),
+		Scheme:      mgr.GetScheme(),
+		SkillHubURL: os.Getenv("SKILL_HUB_URL"),
 	}
 	if err := reconciler.SetupWithManager(mgr); err != nil {
 		ctrl.Log.Error(err, "unable to setup controller")

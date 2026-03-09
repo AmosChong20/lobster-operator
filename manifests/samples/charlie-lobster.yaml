@@ -1,0 +1,10 @@
+apiVersion: openclaw.ai/v1alpha1
+kind: Lobster
+metadata:
+  name: charlie-lobster
+spec:
+  secretName: charlie-lobster-env
+  storage:
+    size: 2Gi
+  skills:
+    - alice/marketing-research

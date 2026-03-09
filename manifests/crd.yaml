@@ -105,6 +105,11 @@ spec:
                   additionalProperties:
                     type: string
                   description: Node selector
+                skills:
+                  type: array
+                  items:
+                    type: string
+                  description: List of skills to load from skill hub ("owner/name" format)
                 tolerations:
                   type: array
                   items:

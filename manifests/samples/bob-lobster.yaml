@@ -6,4 +6,3 @@ spec:
   secretName: bob-lobster-env
   storage:
     size: 2Gi
-  # skillsConfigMapName: bob-lobster-skills

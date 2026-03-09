@@ -78,6 +78,11 @@ func (in *LobsterSpec) DeepCopyInto(out *LobsterSpec) {
 		*out = make([]corev1.Toleration, len(*in))
 		copy(*out, *in)
 	}
+	if in.Skills != nil {
+		in, out := &in.Skills, &out.Skills
+		*out = make([]string, len(*in))
+		copy(*out, *in)
+	}
 }
 
 func (in *LobsterSpec) DeepCopy() *LobsterSpec {

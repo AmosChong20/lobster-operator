@@ -6,10 +6,5 @@ spec:
   secretName: alice-lobster-env
   storage:
     size: 2Gi
-  # auth: token
-  # ingress:
-  #   enabled: true
-  #   host: assistant.example.com
-  #   ingressClassName: nginx
-  #   tls: true
-  #   tlsSecretName: assistant-tls
+  skills:
+    - amos/kg-server

@@ -6,7 +6,7 @@ build: fmt vet
 	go build -o bin/manager main.go
 
 run: fmt vet
-	go run main.go
+	SKILL_HUB_URL=http://host.docker.internal:8001 go run main.go
 
 fmt:
 	go fmt ./...

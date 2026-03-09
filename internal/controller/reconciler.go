@@ -20,7 +20,8 @@ import (
 
 type LobsterReconciler struct {
 	client.Client
-	Scheme *runtime.Scheme
+	Scheme      *runtime.Scheme
+	SkillHubURL string
 }
 
 func (r *LobsterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
@@ -42,7 +43,7 @@ func (r *LobsterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 	}
 
 	// Deployment
-	dep := buildDeployment(&oc)
+	dep := buildDeployment(&oc, oc.Spec.Skills, r.SkillHubURL)
 	if err := controllerutil.SetControllerReference(&oc, dep, r.Scheme); err != nil {
 		return ctrl.Result{}, err
 	}

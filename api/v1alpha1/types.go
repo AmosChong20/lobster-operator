@@ -44,6 +44,8 @@ type LobsterSpec struct {
 	Auth string `json:"auth,omitempty"`
 	// +optional
 	Paused bool `json:"paused,omitempty"`
+	// +optional
+	Skills []string `json:"skills,omitempty"`
 }
 
 type StorageSpec struct {
